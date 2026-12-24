@@ -4,7 +4,23 @@ import path from 'path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 
-const PORT = Number(process.env.PORT) || 3000;
+function resolvePort(): number {
+  const portFlagIdx = process.argv.indexOf('--port');
+  if (portFlagIdx !== -1 && process.argv[portFlagIdx + 1]) {
+    const cliPort = Number(process.argv[portFlagIdx + 1]);
+    if (Number.isInteger(cliPort) && cliPort > 0) return cliPort;
+  }
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+  if (Number.isInteger(envPort) && envPort > 0 && envPort !== nginxPort) {
+    return envPort;
+  }
+  const defaultAppPort = Number(process.env.DEFAULT_APP_PORT);
+  if (Number.isInteger(defaultAppPort) && defaultAppPort > 0) return defaultAppPort;
+  return 3000;
+}
+
+const PORT = resolvePort();
 const INSTANCE_DIR = path.resolve(process.cwd(), 'instance');
 const DATA_FILE = path.resolve(INSTANCE_DIR, 'demo_data.json');
 const SESSION_SECRET =
@@ -1260,6 +1276,21 @@ async function startServer() {
   // Unknown API route fallback
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Clean JSON error handler (handles malformed JSON payloads and unexpected errors)
+  app.use((err: Error & { status?: number; type?: string }, req: Request, res: Response, _next: NextFunction) => {
+    if (err?.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Invalid JSON request body.' });
+      return;
+    }
+    if (req.path.startsWith('/api')) {
+      res.status(err?.status && err.status >= 400 && err.status < 600 ? err.status : 500).json({
+        error: 'An unexpected server error occurred. Please try again.',
+      });
+      return;
+    }
+    res.status(500).send('Internal server error.');
   });
 
   if (process.env.NODE_ENV !== 'production') {

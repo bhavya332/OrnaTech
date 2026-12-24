@@ -16,9 +16,6 @@ from functools import wraps
 from pathlib import Path
 from typing import Any
 
-import boto3
-from boto3.dynamodb.conditions import Attr, Key
-from botocore.exceptions import BotoCoreError, ClientError
 from dotenv import load_dotenv
 from flask import (
     Flask,
@@ -148,6 +145,7 @@ _sns_client = None
 def get_ddb():
     global _ddb_resource
     if _ddb_resource is None:
+        import boto3
         _ddb_resource = boto3.resource("dynamodb", region_name=AWS_REGION)
     return _ddb_resource
 
@@ -155,8 +153,19 @@ def get_ddb():
 def get_sns():
     global _sns_client
     if _sns_client is None:
+        import boto3
         _sns_client = boto3.client("sns", region_name=AWS_REGION)
     return _sns_client
+
+
+def parse_iso_utc(raw: str) -> datetime:
+    cleaned = raw.strip()
+    if cleaned.endswith("Z"):
+        cleaned = cleaned[:-1] + "+00:00"
+    dt = datetime.fromisoformat(cleaned)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 def now_iso() -> str:
@@ -329,6 +338,7 @@ def get_product(product_id: str) -> dict[str, Any] | None:
 def find_customer_by_email(email: str) -> dict[str, Any] | None:
     email_norm = email.strip().lower()
     if STORAGE_MODE == "aws":
+        from boto3.dynamodb.conditions import Attr
         resp = get_ddb().Table(TABLES["customers"]).scan(FilterExpression=Attr("email").eq(email_norm))
         items = resp.get("Items", [])
         return _to_native(items[0]) if items else None
@@ -354,6 +364,7 @@ def create_customer(customer: dict[str, Any]) -> None:
 
 def get_wishlist(customer_id: str) -> list[dict[str, Any]]:
     if STORAGE_MODE == "aws":
+        from boto3.dynamodb.conditions import Key
         rows = _to_native(
             get_ddb()
             .Table(TABLES["wishlists"])
@@ -372,6 +383,7 @@ def get_wishlist(customer_id: str) -> list[dict[str, Any]]:
 
 def get_cart(customer_id: str) -> tuple[list[dict[str, Any]], int]:
     if STORAGE_MODE == "aws":
+        from boto3.dynamodb.conditions import Key
         rows = _to_native(
             get_ddb()
             .Table(TABLES["carts"])
@@ -394,6 +406,7 @@ def get_cart(customer_id: str) -> tuple[list[dict[str, Any]], int]:
 def publish_notification(event_type: str, recipient: str, subject: str, message: str, customer_id: str | None = None) -> dict[str, Any]:
     channel = "Local SNS Simulation"
     if STORAGE_MODE == "aws" and SNS_TOPIC_ARN:
+        from botocore.exceptions import BotoCoreError, ClientError
         try:
             get_sns().publish(TopicArn=SNS_TOPIC_ARN, Subject=subject[:100], Message=message)
             channel = "Amazon SNS"
@@ -432,7 +445,7 @@ def validate_coupon(code: str, customer_id: str, subtotal: int) -> tuple[bool, d
         return False, "This coupon belongs to a different account.", 0
     if coupon.get("is_used"):
         return False, "This coupon has already been redeemed.", 0
-    if datetime.fromisoformat(coupon["expiry_date"]) < datetime.now(timezone.utc):
+    if parse_iso_utc(coupon["expiry_date"]) < datetime.now(timezone.utc):
         return False, "This coupon has expired.", 0
     discount = round(subtotal * int(coupon["discount_percentage"]) / 100)
     return True, coupon, discount
@@ -640,6 +653,10 @@ def checkout_page():
                 )
         else:
             db = load_local_db()
+            for item in items:
+                for prod in db["JewelleryProducts"]:
+                    if prod["product_id"] == item["product_id"]:
+                        prod["stock"] = max(0, int(prod["stock"]) - int(item["quantity"]))
             if coupon_obj:
                 for c in db["Coupons"]:
                     if c["coupon_code"] == coupon_obj["coupon_code"]:
@@ -665,6 +682,7 @@ def checkout_page():
 def orders_page():
     cid = session["customer_id"]
     if STORAGE_MODE == "aws":
+        from boto3.dynamodb.conditions import Attr
         orders = _to_native(get_ddb().Table(TABLES["orders"]).scan(FilterExpression=Attr("customer_id").eq(cid)).get("Items", []))
     else:
         orders = [o for o in load_local_db()["Orders"] if o["customer_id"] == cid]
@@ -740,8 +758,11 @@ def api_wishlist_remove(product_id: str):
 @login_required
 def api_cart_add():
     body = request.get_json(silent=True) or {}
-    pid = body.get("product_id", "")
-    qty = int(body.get("quantity", 1))
+    pid = str(body.get("product_id", "")).strip()
+    try:
+        qty = int(body.get("quantity", 1))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Quantity must be a valid integer."}), 400
     prod = get_product(pid)
     if not prod or qty < 1 or qty > int(prod["stock"]):
         return jsonify({"error": "Invalid product or quantity."}), 400
@@ -778,9 +799,17 @@ def api_cart_remove(product_id: str):
 @login_required
 def api_quiz_submit():
     answers = (request.get_json(silent=True) or {}).get("answers", {})
-    score = sum(
-        1 for q in QUIZ_QUESTIONS if str(q["id"]) in answers and int(answers[str(q["id"])]) == q["correct_index"]
-    )
+    if not isinstance(answers, dict):
+        return jsonify({"error": "Invalid quiz answers payload."}), 400
+    score = 0
+    for q in QUIZ_QUESTIONS:
+        key = str(q["id"])
+        if key in answers:
+            try:
+                if int(answers[key]) == q["correct_index"]:
+                    score += 1
+            except (TypeError, ValueError):
+                continue
     pct = 20 if score == 8 else 15 if score >= 6 else 10 if score >= 4 else 5 if score >= 1 else 0
     coupon = None
     if pct > 0:
