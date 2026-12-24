@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Demo Checkout</h1>
+  <div class="flash">Demo order process only — no real payment is processed.</div>
+  <form method="post" style="max-width:560px;">
+    <label>Recipient Name</label><input type="text" name="name" value="{{ active_customer.name }}" required />
+    <label>Phone</label><input type="tel" name="phone" value="{{ active_customer.phone }}" required />
+    <label>Delivery Address</label><textarea name="address" required>{{ active_customer.address }}</textarea>
+    <label>Discount Coupon (optional)</label><input type="text" name="coupon_code" placeholder="ORNA20-XXXXXX" />
+    <p><strong>Subtotal: &#8377;{{ "{:,}".format(subtotal) }}</strong></p>
+    <button class="btn" type="submit">Place Demo Order</button>
+  </form>
+{% endblock %}

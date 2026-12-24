@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Temple Gold Crafted for the Sacred Muhurtham</h1>
+  <p>Explore South Indian bridal harams, kemp chokers, nakshi bangles, jhumkas, and heirloom oddiyanams.</p>
+  <p><a class="btn" href="{{ url_for('explore_page') }}">Explore Collection</a> <a class="btn btn-outline" href="{{ url_for('quiz_page') }}">Take Bridal Quiz</a></p>
+  <h2>Featured Jewellery</h2>
+  <div class="grid">
+    {% for p in products %}
+      <article class="card">
+        <img src="{{ p.image_url }}" alt="{{ p.name }}" />
+        <div class="card-body">
+          <small>{{ p.category }}</small>
+          <h3>{{ p.name }}</h3>
+          <p><strong>&#8377;{{ "{:,}".format(p.price) }}</strong></p>
+          <a class="btn" href="{{ url_for('product_details_page', product_id=p.product_id) }}">Details</a>
+          <button class="btn btn-outline" type="button" onclick="addToWishlist('{{ p.product_id }}')">Save</button>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% endblock %}

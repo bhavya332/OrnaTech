@@ -1,0 +1,6 @@
+{
+  "name": "OrnaTech",
+  "description": "OrnaTech — South Indian bridal jewellery e-commerce storefront with heritage temple collections, interactive bridal quiz, discount coupons, wishlist, cart, and demo checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

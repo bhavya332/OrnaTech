@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Shopping Bag</h1>
+  {% if not items %}
+    <p>Your bag is empty. <a href="{{ url_for('explore_page') }}">Browse jewellery</a>.</p>
+  {% else %}
+    {% for entry in items %}
+      <div class="card" style="padding:1rem;margin-bottom:1rem;flex-direction:row;justify-content:space-between;align-items:center;">
+        <div>
+          <strong>{{ entry.product.name }}</strong><br />
+          Qty: {{ entry.quantity }} &times; &#8377;{{ "{:,}".format(entry.product.price) }}
+        </div>
+        <div>
+          <strong>&#8377;{{ "{:,}".format(entry.line_total) }}</strong>
+          <button class="btn btn-outline" type="button" onclick="removeFromCart('{{ entry.product_id }}')">Remove</button>
+        </div>
+      </div>
+    {% endfor %}
+    <h3>Subtotal: &#8377;{{ "{:,}".format(subtotal) }}</h3>
+    <a class="btn" href="{{ url_for('checkout_page') }}">Proceed to Demo Checkout</a>
+  {% endif %}
+{% endblock %}

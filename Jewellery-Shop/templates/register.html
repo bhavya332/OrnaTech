@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Create Account</h1>
+  <form method="post" style="max-width:520px;">
+    <label>Full Name</label><input type="text" name="name" required />
+    <label>Email</label><input type="email" name="email" required />
+    <label>Phone</label><input type="tel" name="phone" required />
+    <label>Delivery Address</label><textarea name="address" required></textarea>
+    <label>Password</label><input type="password" name="password" minlength="6" required />
+    <button class="btn" type="submit">Register</button>
+  </form>
+{% endblock %}

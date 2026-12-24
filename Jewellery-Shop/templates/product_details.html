@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+  <a href="{{ url_for('explore_page') }}">&larr; Back to collection</a>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:1rem;">
+    <img src="{{ product.image_url }}" alt="{{ product.name }}" style="width:100%;border:1px solid #e4d9c8;" />
+    <div>
+      <small>{{ product.category }} · {{ product.craft_origin }}</small>
+      <h1>{{ product.name }}</h1>
+      <p style="font-size:1.5rem;color:#58111a;"><strong>&#8377;{{ "{:,}".format(product.price) }}</strong></p>
+      <p>{{ product.description }}</p>
+      <p><strong>Traditional Design Notes:</strong> {{ product.heritage_notes }}</p>
+      <p><strong>Available Stock:</strong> {{ product.stock }}</p>
+      <button class="btn" type="button" onclick="addToCart('{{ product.product_id }}', 1)">Add to Bag</button>
+      <button class="btn btn-outline" type="button" onclick="addToWishlist('{{ product.product_id }}')">Save to Wishlist</button>
+    </div>
+  </div>
+{% endblock %}

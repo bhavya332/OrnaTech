@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>South Indian Bridal Jewellery Quiz</h1>
+  <form onsubmit="submitQuiz(event)">
+    {% for q in questions %}
+      <fieldset style="background:#fff;border:1px solid #e4d9c8;padding:1rem;margin-bottom:1rem;">
+        <legend><strong>{{ loop.index }}. {{ q.question }}</strong></legend>
+        {% for opt in q.options %}
+          <label style="display:block;margin:0.35rem 0;">
+            <input style="width:auto;margin-right:0.5rem;" type="radio" name="q_{{ q.id }}" value="{{ loop.index0 }}" required />
+            {{ opt }}
+          </label>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <button class="btn" type="submit">Submit Quiz</button>
+  </form>
+  <p id="quiz-result" style="margin-top:1rem;font-weight:600;color:#58111a;"></p>
+{% endblock %}

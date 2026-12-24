@@ -1,0 +1,37 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OrnaTechDynamoDBAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/JewelleryProducts",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/Customers",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/Wishlists",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ShoppingCarts",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/Orders",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/Coupons",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/QuizResults",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/Notifications",
+        "arn:aws:dynamodb:ap-south-1:ACCOUNT_ID:table/ContactMessages"
+      ]
+    },
+    {
+      "Sid": "OrnaTechSNSPublish",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish"
+      ],
+      "Resource": "arn:aws:sns:ap-south-1:ACCOUNT_ID:ornatech-notifications"
+    }
+  ]
+}

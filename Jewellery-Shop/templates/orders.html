@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Your Demo Orders</h1>
+  {% if not orders %}
+    <p>No orders placed yet.</p>
+  {% else %}
+    {% for o in orders %}
+      <article class="card" style="padding:1.25rem;margin-bottom:1rem;">
+        <strong>{{ o.order_id }}</strong> · {{ o.order_status }}
+        <p>Total: &#8377;{{ "{:,}".format(o.total_amount) }} {% if o.coupon_code %}(Coupon {{ o.coupon_code }}){% endif %}</p>
+        <small>Delivered to: {{ o.delivery_address }}</small>
+      </article>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

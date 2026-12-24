@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Saved Wishlist</h1>
+  {% if not items %}
+    <p>Your wishlist is empty. <a href="{{ url_for('explore_page') }}">Explore collection</a>.</p>
+  {% else %}
+    <div class="grid">
+      {% for entry in items %}
+        <article class="card">
+          <img src="{{ entry.product.image_url }}" alt="{{ entry.product.name }}" />
+          <div class="card-body">
+            <h3>{{ entry.product.name }}</h3>
+            <p>&#8377;{{ "{:,}".format(entry.product.price) }}</p>
+            <button class="btn" type="button" onclick="addToCart('{{ entry.product.product_id }}', 1)">Move to Bag</button>
+            <button class="btn btn-outline" type="button" onclick="removeFromWishlist('{{ entry.product.product_id }}')">Remove</button>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
